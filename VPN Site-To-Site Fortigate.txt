@@ -1,0 +1,75 @@
+3. Scripts de Configuración (Repositorios)
+A continuación, se detallan los scripts implementados a través de la CLI para el aprovisionamiento inicial de las interfaces y el enrutamiento base antes de proceder con la configuración gráfica de la VPN.
+Script 1: Router ISP (Cisco)
+enable
+configure terminal
+hostname ISP_Router
+ 
+interface GigabitEthernet0/0
+ip address 10.0.1.1 255.255.255.252
+no shutdown
+exit
+ 
+interface GigabitEthernet0/1
+ip address 10.0.2.1 255.255.255.252
+no shutdown
+exit
+ 
+end
+write memory
+
+Script 2: FortiGate A (Sitio Principal)
+config system global
+  set hostname FGT-A
+end
+ 
+config system interface
+  edit port1
+    set mode static
+    set ip 10.0.1.2 255.255.255.252
+    set allowaccess ping
+  next
+  edit port2
+    set mode static
+    set ip 10.8.89.1 255.255.255.0
+    set allowaccess ping https http ssh fgfm
+  next
+end
+ 
+config router static
+  edit 1
+    set gateway 10.0.1.1
+    set device port1
+  next
+end
+
+Script 3: FortiGate B (Sitio Remoto)
+config system global
+  set hostname FGT-B
+end
+ 
+config system interface
+  edit port1
+    set mode static
+    set ip 10.0.2.2 255.255.255.252
+    set allowaccess ping
+  next
+  edit port2
+    set mode static
+    set ip 10.8.90.1 255.255.255.0
+    set allowaccess ping https http ssh fgfm
+  next
+end
+ 
+config router static
+  edit 1
+    set gateway 10.0.2.1
+    set device port1
+  next
+end
+
+Script 4: Host Parrot OS (Sitio B - Interfaz ens33)
+sudo ip addr flush dev ens33
+sudo ip addr add 10.8.90.10/24 dev ens33
+sudo ip link set ens33 up
+sudo ip route add default via 10.8.90.1
